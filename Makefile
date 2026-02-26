@@ -24,6 +24,9 @@ BINARIES := $(CODE_NAME)
 
 # Git remotes to push to
 GIT_REMOTES := macpro github codeberg
+REMOTE_macpro := ssh://macpro.local:23231/cnbb/ac.git
+REMOTE_github := git@github.com:cnbbooks/ac.git
+REMOTE_codeberg := ssh://git@codeberg.org/cnbbooks/ac.git
 
 # Default target
 .DEFAULT_GOAL := help
@@ -54,6 +57,7 @@ help:
 	@echo "  $(YELLOW)make clean-all$(RESET)        - Full clean (cargo clean)"
 	@echo ""
 	@echo "$(GREEN)Utilities:$(RESET)"
+	@echo "  $(YELLOW)make remotes$(RESET)          - Add all git remotes (idempotent; safe to re-run)"
 	@echo "  $(YELLOW)make push$(RESET)             - Pushes to Codeberg and Github"
 	@echo "  $(YELLOW)make publish$(RESET)          - WIP: Publishes all crates to crates.io"
 	@echo "  $(YELLOW)make tracked-files$(RESET)    - Save list of tracked files"
@@ -237,6 +241,24 @@ tracked-files:
 	@git ls-files > $(TARGET)/git-tracked-files.txt
 	@echo "$(GREEN)✓ Tracked files saved to $(TARGET)/git-tracked-files.txt$(RESET)"
 	@echo "$(CYAN)• Total files: $$(wc -l < $(TARGET)/git-tracked-files.txt)$(RESET)"
+
+.PHONY: remotes
+remotes:
+	@echo "$(BLUE)Configuring git remotes...$(RESET)"
+	@for remote in $(GIT_REMOTES); do \
+		case $$remote in \
+			macpro)   url="$(REMOTE_macpro)"   ;; \
+			github)   url="$(REMOTE_github)"   ;; \
+			codeberg) url="$(REMOTE_codeberg)" ;; \
+		esac; \
+		if git remote get-url $$remote >/dev/null 2>&1; then \
+			echo "  $(YELLOW)⊙$(RESET) $$remote already exists ($$url)"; \
+		else \
+			git remote add $$remote $$url; \
+			echo "  $(GREEN)✓$(RESET) Added $$remote → $$url"; \
+		fi; \
+	done
+	@echo "$(GREEN)✓ Remotes configured$(RESET)"
 
 push:
 	@echo "$(BLUE)Pushing changes ...$(RESET)"
